@@ -1,0 +1,119 @@
+/* minips.c -- Laboratorio final de Sistemas Operativos 2026B
+ * Integrantes: [Nombre 1] y [Nombre 2]
+ * Compilar: gcc -Wall -Wextra -std=gnu99 -o minips minips.c
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include <dirent.h>
+
+typedef struct {
+    int pid, ppid;
+    char nombre[64];
+    char estado;
+    long rss_kb;
+    long cs_vol, cs_inv;
+} InfoProc;
+
+/* Lee /proc/<pid>/status y llena *p. Retorna 0 si pudo, -1 si el proceso ya no existe. */
+static int leer_proceso(int pid, InfoProc *p)
+{  
+    
+    	char ruta[128];
+     
+    	memset(p, 0, sizeof(*p));
+    	p->pid = pid;
+    	
+    	snprintf(ruta, sizeof(ruta), "/proc/%d/status", pid);
+    	
+    	FILE *archivo = fopen(ruta, "r");
+
+	if (archivo == NULL) {
+    return -1;
+}
+
+	char linea[256];
+	
+	while (fgets(linea, sizeof(linea), archivo) != NULL) {
+	
+	if (sscanf(linea, "Name: %63s", p->nombre) == 1) {
+    continue;
+}
+
+if (sscanf(linea, "State: %c", &p->estado) == 1) {
+    continue;
+}
+if (sscanf(linea, "PPid: %d", &p->ppid) == 1) {
+    continue;
+}
+if (sscanf(linea, "VmRSS: %ld", &p->rss_kb) == 1) {
+    continue;
+}
+if (sscanf(linea, "voluntary_ctxt_switches: %ld", &p->cs_vol) == 1) {
+    continue;
+}
+if (sscanf(linea, "nonvoluntary_ctxt_switches: %ld", &p->cs_inv) == 1) {
+    continue;
+}
+}
+	fclose(archivo);
+
+    /* TODO 1: poner todo en cero (memset) y guardar el pid
+     * TODO 2: construir la ruta /proc/<pid>/status con snprintf y abrirla con fopen
+     *         (si falla, retornar -1: el proceso pudo terminar)
+     * TODO 3: leer linea por linea (fgets) y extraer con sscanf los campos:
+     *         Name, State, PPid, VmRSS, voluntary_ctxt_switches, nonvoluntary_ctxt_switches
+     * TODO 4: cerrar el archivo y retornar 0 */
+    return 0;
+}
+
+int main(void)
+{
+
+	DIR *directorio = opendir("/proc");
+
+	if (directorio == NULL) {
+    	perror("Error al abrir /proc");
+    return 1;
+}
+	struct dirent *entrada;
+	
+	InfoProc p;
+		int total_procesos = 0;
+		long total_rss = 0;
+		
+	printf("%-8s %-8s %-16s %-8s %-10s %-10s %-10s\n",
+       		"PID", "PPID", "NOMBRE", "ESTADO",
+       		"RSS_KB", "CS_VOL", "CS_INV");
+
+	while ((entrada = readdir(directorio)) != NULL) {
+    if (isdigit((unsigned char)entrada->d_name[0])) {
+
+    if (leer_proceso(atoi(entrada->d_name), &p) == 0) {
+
+        printf("%-8d %-8d %-16s %-8c %-10ld %-10ld %-10ld\n",
+               p.pid, p.ppid, p.nombre, p.estado,
+               p.rss_kb, p.cs_vol, p.cs_inv);
+
+        total_procesos++;
+        total_rss += p.rss_kb;
+    }
+}
+}
+
+printf("\n============================================\n");
+    printf("RESUMEN DE PROCESOS\n");
+    printf("Total de procesos: %d\n", total_procesos);
+    printf("Memoria RSS total: %ld KB\n", total_rss);
+
+    closedir(directorio);
+
+
+    /* TODO 5: abrir /proc con opendir y verificar el retorno
+     * TODO 6: imprimir el encabezado; luego, por cada entrada (readdir) cuyo nombre
+     *         empiece con digito, llamar a leer_proceso(atoi(nombre), &p) e imprimir una fila
+     * TODO 7: acumular el total de procesos y de RSS; imprimir el resumen
+     * TODO 8: cerrar el directorio */
+    return 0;
+}
