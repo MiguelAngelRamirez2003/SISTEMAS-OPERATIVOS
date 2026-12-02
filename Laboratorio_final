@@ -1,5 +1,5 @@
 /* minips.c -- Laboratorio final de Sistemas Operativos 2026B
- * Integrantes: [Nombre 1] y [Nombre 2]
+ * Integrantes: Luisa Fernanda Zuniga Campo y Miguel Angel Ramirez Villani
  * Compilar: gcc -Wall -Wextra -std=gnu99 -o minips minips.c
  */
 #include <stdio.h>
